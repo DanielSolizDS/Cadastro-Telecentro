@@ -7,8 +7,10 @@ import type {
   PlatformSettings,
   UserRole,
 } from '../types.ts';
+import { browserApi, browserDownload } from './browser-client.ts';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+export const browserMode = Boolean(import.meta.env.PAGES_BUILD) && !apiBase;
 
 async function requestJson<T>(
   url: string,
@@ -38,11 +40,7 @@ async function requestJson<T>(
   return data;
 }
 
-export async function downloadProtectedFile(
-  url: string,
-  fallbackFilename: string,
-  token: string
-): Promise<void> {
+async function downloadFromServer(url: string, fallbackFilename: string, token: string) {
   const res = await fetch(apiBase + url, {
     headers: {
       Authorization: `Bearer ${token}`,
@@ -55,8 +53,13 @@ export async function downloadProtectedFile(
   const blob = await res.blob();
   const disposition = res.headers.get('Content-Disposition') || '';
   const match = /filename="([^"]+)"/.exec(disposition);
-  const filename = match?.[1] || fallbackFilename;
+  return { blob, filename: match?.[1] || fallbackFilename };
+}
 
+export async function downloadProtectedFile(url: string, fallbackFilename: string, token: string) {
+  const { blob, filename } = browserMode
+    ? await browserDownload(url, fallbackFilename, token)
+    : await downloadFromServer(url, fallbackFilename, token);
   const objectUrl = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = objectUrl;
@@ -67,11 +70,8 @@ export async function downloadProtectedFile(
   URL.revokeObjectURL(objectUrl);
 }
 
-export const api = {
+const remoteApi = {
   async getAuthStatus() {
-    if (import.meta.env.PAGES_BUILD && !apiBase) {
-      throw new Error('Aguardando a configuração do servidor para liberar o acesso ao sistema.');
-    }
     try {
       return await requestJson<AuthStatusResponse>('/api/auth/status', {
         signal: AbortSignal.timeout(10_000),
@@ -237,3 +237,6 @@ export const api = {
       backups: BackupRecord[];
     }>(`/api/admin/backups/${encodeURIComponent(id)}/restore`, { method: 'POST' }, token),
 };
+
+export type RegistryClient = typeof remoteApi;
+export const api: RegistryClient = browserMode ? browserApi : remoteApi;

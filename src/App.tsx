@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import logo from './assets/telecentro-logo.png';
 import { api } from './api/client.ts';
+import { closeBrowserSession } from './api/browser-client.ts';
 import { AdminPanel } from './components/AdminPanel.tsx';
 import { AuthScreen } from './components/AuthScreen.tsx';
 import { PeopleRegistryView } from './components/PeopleRegistryView.tsx';
@@ -24,9 +25,6 @@ import { ROLE_LABELS } from './utils/formatters.ts';
 
 type WorkspaceSection = 'registry' | 'admin';
 
-const hostedPortal = import.meta.env.PAGES_BUILD && !import.meta.env.VITE_API_BASE_URL?.trim()
-  ? import.meta.env.VITE_PORTAL_URL
-  : undefined;
 const defaultStatus = {
   needsSetup: false,
   platformName: 'Cadastro Telecentro',
@@ -75,7 +73,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!hostedPortal) void loadAuthStatus();
+    void loadAuthStatus();
   }, [loadAuthStatus]);
 
   useEffect(() => {
@@ -125,6 +123,7 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    closeBrowserSession(token);
     setToken(null);
     setCurrentUser(null);
     setPeople([]);
@@ -168,16 +167,6 @@ export default function App() {
     }
     refreshRegistry();
   };
-
-  if (hostedPortal) {
-    return (
-      <AuthScreen
-        status={defaultStatus}
-        onAuthenticated={handleAuthenticated}
-        portalUrl={hostedPortal}
-      />
-    );
-  }
 
   if (bootLoading) {
     return (

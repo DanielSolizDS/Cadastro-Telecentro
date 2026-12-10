@@ -1,13 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
 import logo from '../assets/telecentro-logo.png';
-import { api } from '../api/client.ts';
+import { api, browserMode } from '../api/client.ts';
 import type { AuthStatusResponse, AuthUser, PlatformSettings } from '../types.ts';
 
 interface AuthScreenProps {
   connectionError?: string;
   onRetry?: () => void;
-  portalUrl?: string;
   status: AuthStatusResponse;
   onAuthenticated: (data: {
     token: string;
@@ -16,7 +15,7 @@ interface AuthScreenProps {
   }) => void;
 }
 
-export function AuthScreen({ status, onAuthenticated, connectionError, onRetry, portalUrl }: AuthScreenProps) {
+export function AuthScreen({ status, onAuthenticated, connectionError, onRetry }: AuthScreenProps) {
   const [name, setName] = useState('');
   const [organizationName, setOrganizationName] = useState(
     status.organizationName || 'Telecentro'
@@ -85,7 +84,7 @@ export function AuthScreen({ status, onAuthenticated, connectionError, onRetry, 
             </div>
             <div className="flex items-start gap-2.5">
               <Lock className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
-              <span>Banco de dados persistente com backup automático diário.</span>
+              <span>{browserMode ? "Dados gravados e criptografados neste navegador." : "Banco de dados persistente com backup automático diário."}</span>
             </div>
           </div>
         </div>
@@ -98,7 +97,7 @@ export function AuthScreen({ status, onAuthenticated, connectionError, onRetry, 
             <p className="mt-1 text-sm text-slate-500">
               {status.needsSetup
                 ? 'Esta etapa aparece apenas na primeira inicialização.'
-                : `Organização: ${status.organizationName}`}
+                : browserMode ? "Entre com a conta criada neste navegador." : `Organização: ${status.organizationName}`}
             </p>
           </div>
 
@@ -119,128 +118,114 @@ export function AuthScreen({ status, onAuthenticated, connectionError, onRetry, 
               </button>
             </div>
           )}
-          {portalUrl ? (
-            <div className="space-y-4">
-              <p className="text-sm text-slate-600">
-                Abra o portal privado para entrar ou configurar o primeiro acesso.
-              </p>
-              <a
-                href={portalUrl}
-                className="flex w-full items-center justify-center rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-800"
-              >
-                Abrir Cadastro Telecentro
-              </a>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <fieldset disabled={Boolean(connectionError)} className="space-y-4 min-w-0">
-              {status.needsSetup && (
-                <>
-                  <div>
-                    <label
-                      htmlFor="setup-org"
-                      className="block text-sm font-medium text-slate-700 mb-1.5"
-                    >
-                      Nome da Organização / Unidade
-                    </label>
-                    <input
-                      id="setup-org"
-                      type="text"
-                      required
-                      minLength={2}
-                      maxLength={80}
-                      value={organizationName}
-                      onChange={(e) => setOrganizationName(e.target.value)}
-                      placeholder="Ex.: Portaria Central, Recepção, Empresa"
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="setup-name"
-                      className="block text-sm font-medium text-slate-700 mb-1.5"
-                    >
-                      Seu Nome Completo
-                    </label>
-                    <input
-                      id="setup-name"
-                      type="text"
-                      required
-                      minLength={2}
-                      maxLength={80}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Ex.: Carlos Eduardo Silva"
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
-                    />
-                  </div>
-                </>
-              )}
-
-              <div>
-                <label
-                  htmlFor="auth-username"
-                  className="block text-sm font-medium text-slate-700 mb-1.5"
-                >
-                  Usuário ou E-mail
-                </label>
-                <input
-                  id="auth-username"
-                  type="text"
-                  required
-                  autoComplete="username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder={status.needsSetup ? 'Ex.: admin ou seu@email.com' : 'Digite seu usuário'}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="auth-password"
-                  className="block text-sm font-medium text-slate-700 mb-1.5"
-                >
-                  Senha
-                </label>
-                <div className="relative">
-                  <input
-                    id="auth-password"
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    minLength={6}
-                    autoComplete={status.needsSetup ? 'new-password' : 'current-password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Mínimo 6 caracteres"
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 pr-11 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700 rounded-md"
-                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <fieldset disabled={Boolean(connectionError)} className="space-y-4 min-w-0">
+            {status.needsSetup && (
+              <>
+                <div>
+                  <label
+                    htmlFor="setup-org"
+                    className="block text-sm font-medium text-slate-700 mb-1.5"
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+                    Nome da Organização / Unidade
+                  </label>
+                  <input
+                    id="setup-org"
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={80}
+                    value={organizationName}
+                    onChange={(e) => setOrganizationName(e.target.value)}
+                    placeholder="Ex.: Portaria Central, Recepção, Empresa"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+                  />
                 </div>
-              </div>
 
-              <button
-                type="submit"
-                disabled={loading || Boolean(connectionError)}
-                className="mt-2 w-full rounded-lg bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white font-medium text-sm py-2.5 px-4 transition-colors cursor-pointer"
+                <div>
+                  <label
+                    htmlFor="setup-name"
+                    className="block text-sm font-medium text-slate-700 mb-1.5"
+                  >
+                    Seu Nome Completo
+                  </label>
+                  <input
+                    id="setup-name"
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={80}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Ex.: Carlos Eduardo Silva"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+                  />
+                </div>
+              </>
+            )}
+
+            <div>
+              <label
+                htmlFor="auth-username"
+                className="block text-sm font-medium text-slate-700 mb-1.5"
               >
-                {loading
-                  ? 'Processando...'
-                  : status.needsSetup
-                    ? 'Criar Administrador e Entrar'
-                    : 'Entrar no Sistema'}
-              </button>
-            </fieldset>
-            </form>
-          )}
+                Usuário ou E-mail
+              </label>
+              <input
+                id="auth-username"
+                type="text"
+                required
+                autoComplete="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder={status.needsSetup ? 'Ex.: admin ou seu@email.com' : 'Digite seu usuário'}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="auth-password"
+                className="block text-sm font-medium text-slate-700 mb-1.5"
+              >
+                Senha
+              </label>
+              <div className="relative">
+                <input
+                  id="auth-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={browserMode ? 12 : 6}
+                  autoComplete={status.needsSetup ? 'new-password' : 'current-password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={browserMode ? "Mínimo 12 caracteres" : "Mínimo 6 caracteres"}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 pr-11 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700 rounded-md"
+                  aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading || Boolean(connectionError)}
+              className="mt-2 w-full rounded-lg bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white font-medium text-sm py-2.5 px-4 transition-colors cursor-pointer"
+            >
+              {loading
+                ? 'Processando...'
+                : status.needsSetup
+                  ? 'Criar Administrador e Entrar'
+                  : 'Entrar no Sistema'}
+            </button>
+          </fieldset>
+          </form>
         </div>
       </div>
     </div>

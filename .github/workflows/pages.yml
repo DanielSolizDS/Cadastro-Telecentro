@@ -24,8 +24,6 @@ jobs:
       - run: npm run build
         env:
           GITHUB_PAGES: 'true'
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
-          VITE_PORTAL_URL: ${{ vars.VITE_PORTAL_URL || 'https://cadastro-telecentro.imaginativeantelope8.chatgpt.site' }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
