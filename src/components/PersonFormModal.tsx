@@ -13,6 +13,7 @@ interface PersonFormModalProps {
     name: string;
     rg: string;
     cpf: string;
+    phone: string;
     address: string;
     description: string;
     photoDataUrl: string | null;
@@ -30,6 +31,7 @@ export function PersonFormModal({
   const [name, setName] = useState('');
   const [rg, setRg] = useState('');
   const [cpf, setCpf] = useState('');
+  const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [description, setDescription] = useState('');
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
@@ -45,6 +47,7 @@ export function PersonFormModal({
       setName(person.name);
       setRg(person.rg);
       setCpf(person.cpf);
+      setPhone(person.phone ?? '');
       setAddress(person.address);
       setDescription(person.description);
       setPhotoDataUrl(person.photoDataUrl);
@@ -52,6 +55,7 @@ export function PersonFormModal({
       setName('');
       setRg('');
       setCpf('');
+      setPhone('');
       setAddress('');
       setDescription('');
       setPhotoDataUrl(null);
@@ -99,11 +103,11 @@ export function PersonFormModal({
       setError('A foto é obrigatória conforme configuração da plataforma.');
       return;
     }
-    if (cpfDigits.length !== 11) {
+    if (cpfDigits && cpfDigits.length !== 11) {
       setError('Digite os 11 dígitos do CPF.');
       return;
     }
-    if (settings.validateCpfDigits && !isValidCpf(cpfDigits)) {
+    if (cpfDigits && settings.validateCpfDigits && !isValidCpf(cpfDigits)) {
       setError('O CPF digitado não é válido. Confira os números.');
       return;
     }
@@ -114,6 +118,7 @@ export function PersonFormModal({
         name: name.trim(),
         rg: rg.trim(),
         cpf: formatCpfMask(cpfDigits),
+        phone: phone.trim(),
         address: address.trim(),
         description: description.trim(),
         photoDataUrl,
@@ -251,12 +256,11 @@ export function PersonFormModal({
                   htmlFor="person-rg"
                   className="block text-sm font-medium text-slate-700 mb-1.5"
                 >
-                  RG <span className="text-red-600">*</span>
+                  RG <span className="font-normal text-slate-400">(opcional)</span>
                 </label>
                 <input
                   id="person-rg"
                   type="text"
-                  required
                   minLength={3}
                   maxLength={30}
                   value={rg}
@@ -271,12 +275,11 @@ export function PersonFormModal({
                   htmlFor="person-cpf"
                   className="block text-sm font-medium text-slate-700 mb-1.5"
                 >
-                  CPF <span className="text-red-600">*</span>
+                  CPF <span className="font-normal text-slate-400">(opcional)</span>
                 </label>
                 <input
                   id="person-cpf"
                   type="text"
-                  required
                   inputMode="numeric"
                   value={cpf}
                   onChange={(e) => setCpf(formatCpfMask(e.target.value))}
@@ -295,16 +298,24 @@ export function PersonFormModal({
               </div>
 
               <div className="sm:col-span-2">
+                <label htmlFor="person-phone" className="block text-sm font-medium text-slate-700 mb-1.5">
+                  Telefone / WhatsApp <span className="font-normal text-slate-400">(opcional)</span>
+                </label>
+                <input id="person-phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={30}
+                  value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(11) 99999-9999"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600" />
+              </div>
+
+              <div className="sm:col-span-2">
                 <label
                   htmlFor="person-address"
                   className="block text-sm font-medium text-slate-700 mb-1.5"
                 >
-                  Endereço Completo <span className="text-red-600">*</span>
+                  Endereço Completo <span className="font-normal text-slate-400">(opcional)</span>
                 </label>
                 <input
                   id="person-address"
                   type="text"
-                  required
                   minLength={4}
                   maxLength={300}
                   value={address}

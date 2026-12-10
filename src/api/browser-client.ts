@@ -111,14 +111,15 @@ async function mutate<T>(
 function normalizePerson(input: PersonInput, settings: PlatformSettings): PersonInput & { cpfDigits: string } {
   const name = input.name.trim();
   const rg = input.rg.trim();
+  const phone = (input.phone ?? '').trim();
   const address = input.address.trim();
   const description = input.description.trim();
   const cpfDigits = input.cpf.replace(/\D/g, '');
-  if (name.length < 2 || name.length > 120 || rg.length < 3 || rg.length > 30 ||
-      address.length < 4 || address.length > 300 || description.length > 1000) {
+  if (name.length < 2 || name.length > 120 || (rg.length > 0 && rg.length < 3) || rg.length > 30 ||
+      (address.length > 0 && address.length < 4) || address.length > 300 || phone.length > 30 || description.length > 1000) {
     throw new Error('Confira o nome, RG, endereço e observações do cadastro.');
   }
-  if (cpfDigits.length !== 11 || (settings.validateCpfDigits && !isValidCpf(cpfDigits))) {
+  if (cpfDigits && (cpfDigits.length !== 11 || (settings.validateCpfDigits && !isValidCpf(cpfDigits)))) {
     throw new Error('O CPF informado é inválido.');
   }
   const photo = input.photoDataUrl;
@@ -126,11 +127,11 @@ function normalizePerson(input: PersonInput, settings: PlatformSettings): Person
   if (photo && (photo.length > 750_000 || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo))) {
     throw new Error('A foto informada é inválida ou excede o tamanho permitido.');
   }
-  return { name, rg, address, description, cpfDigits, cpf: formatCpfMask(cpfDigits), photoDataUrl: photo || null };
+  return { name, rg, phone, address, description, cpfDigits, cpf: formatCpfMask(cpfDigits), photoDataUrl: photo || null };
 }
 
 function verifyUniqueCpf(state: Vault, cpfDigits: string, existingId?: string) {
-  if (state.settings.preventDuplicateCpf && state.people.some((person) => person.cpfDigits === cpfDigits && person.id !== existingId)) {
+  if (cpfDigits && state.settings.preventDuplicateCpf && state.people.some((person) => person.cpfDigits === cpfDigits && person.id !== existingId)) {
     throw new Error('Já existe um cadastro com esse CPF.');
   }
 }
@@ -232,9 +233,9 @@ export const browserApi: RegistryClient = {
     const query = queryText.trim().toLocaleLowerCase('pt-BR');
     const maskCpf = user.role === 'viewer' && state.settings.maskCpfForViewer;
     const people = state.people
-      .filter((person) => !query || [person.name, person.rg, person.address, person.description, ...(maskCpf ? [] : [person.cpf, person.cpfDigits])]
+      .filter((person) => !query || [person.name, person.rg, person.address, person.description, person.phone ?? '', ...(maskCpf ? [] : [person.cpf, person.cpfDigits])]
         .some((part) => part.toLocaleLowerCase('pt-BR').includes(query)))
-      .map((person) => maskCpf ? { ...person, cpf: '***.' + person.cpfDigits.slice(3, 6) + '.' + person.cpfDigits.slice(6, 9) + '-**', cpfDigits: '***********' } : person);
+      .map((person) => maskCpf && person.cpfDigits ? { ...person, cpf: '***.' + person.cpfDigits.slice(3, 6) + '.' + person.cpfDigits.slice(6, 9) + '-**', cpfDigits: '***********' } : person);
     return { people, total: state.people.length };
   },
 
@@ -356,10 +357,10 @@ export async function browserDownload(url: string, fallbackFilename: string, tok
   const { state } = await loadSession(token, ['admin']);
   if (url === '/api/admin/export-csv') {
     const rows = state.people.map((person) => [
-      person.name, person.rg, person.cpf, person.address, person.description, person.createdAt,
+      person.name, person.rg, person.cpf, person.phone ?? '', person.address, person.description, person.createdAt,
       person.updatedAt, person.createdByName, person.updatedByName,
     ].map(csvCell).join(';'));
-    const columns = 'Nome;RG;CPF;Endereço;Descrição;Criado em;Atualizado em;Criado por;Atualizado por';
+    const columns = 'Nome;RG;CPF;Telefone;Endereço;Descrição;Criado em;Atualizado em;Criado por;Atualizado por';
     return { blob: new Blob(['\uFEFF', [columns, ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8' }), filename: fallbackFilename };
   }
   const match = /^\/api\/admin\/backups\/([^/]+)\/download$/.exec(url);

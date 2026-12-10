@@ -96,15 +96,20 @@ export function PersonDetailDrawer({
             <div>
               <div className="text-xs font-medium text-slate-500">CPF</div>
               <div className="mt-1 text-sm font-mono tabular-nums font-medium text-slate-900">
-                {person.cpf}
+                {person.cpf || 'Não informado'}
               </div>
             </div>
             <div>
               <div className="text-xs font-medium text-slate-500">RG</div>
               <div className="mt-1 text-sm font-mono tabular-nums font-medium text-slate-900">
-                {person.rg}
+                {person.rg || 'Não informado'}
               </div>
             </div>
+          </div>
+
+          <div>
+            <div className="text-xs font-medium text-slate-500">Telefone / WhatsApp</div>
+            <p className="mt-1 text-sm text-slate-800">{person.phone || 'Não informado'}</p>
           </div>
 
           <div>
@@ -112,7 +117,7 @@ export function PersonDetailDrawer({
               <MapPin className="w-3.5 h-3.5" />
               <span>Endereço</span>
             </div>
-            <p className="mt-1.5 text-sm text-slate-800 leading-relaxed">{person.address}</p>
+            <p className="mt-1.5 text-sm text-slate-800 leading-relaxed">{person.address || 'Não informado'}</p>
           </div>
 
           <div>

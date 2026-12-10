@@ -143,6 +143,7 @@ export default function App() {
     name: string;
     rg: string;
     cpf: string;
+    phone: string;
     address: string;
     description: string;
     photoDataUrl: string | null;

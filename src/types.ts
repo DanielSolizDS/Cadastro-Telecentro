@@ -16,6 +16,7 @@ export interface PersonRecord {
   rg: string;
   cpf: string;
   cpfDigits: string;
+  phone?: string;
   address: string;
   description: string;
   photoDataUrl: string | null;

@@ -129,7 +129,7 @@ export function PeopleRegistryView({
             type="search"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Busca rápida por nome, CPF, RG, endereço ou descrição..."
+            placeholder="Busca rápida por nome, CPF, RG, telefone ou endereço..."
             aria-label="Busca rápida de pessoas"
             className="w-full rounded-lg border border-slate-300 bg-slate-50/50 pl-10 pr-9 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
           />
@@ -229,7 +229,7 @@ export function PeopleRegistryView({
           <p className="text-sm text-slate-500 max-w-md mx-auto">
             {searchQuery || photoFilter !== 'all'
               ? 'Tente buscar por outro nome, CPF, RG ou limpe os filtros.'
-              : 'Comece cadastrando a primeira pessoa com nome, RG, CPF, endereço, descrição e foto pela câmera.'}
+              : 'Comece cadastrando a primeira pessoa pelo nome e complete os demais dados quando disponíveis.'}
           </p>
           {canEdit && !searchQuery && photoFilter === 'all' && (
             <div className="pt-2">
@@ -253,6 +253,7 @@ export function PeopleRegistryView({
                   <th className="py-3 px-4">Pessoa</th>
                   <th className="py-3 px-4">CPF</th>
                   <th className="py-3 px-4">RG</th>
+                  <th className="py-3 px-4">Telefone</th>
                   <th className="py-3 px-4 hidden lg:table-cell">Endereço</th>
                   <th className="py-3 px-4 hidden xl:table-cell">Descrição</th>
                   <th className="py-3 px-4 text-right">Ações</th>
@@ -286,19 +287,20 @@ export function PeopleRegistryView({
                             {person.name}
                           </div>
                           <div className="text-xs text-slate-500 lg:hidden truncate max-w-[220px]">
-                            {person.address}
+                            {person.address || '—'}
                           </div>
                         </div>
                       </div>
                     </td>
                     <td className="py-3 px-4 font-mono text-xs tabular-nums text-slate-700 whitespace-nowrap">
-                      {person.cpf}
+                      {person.cpf || '—'}
                     </td>
                     <td className="py-3 px-4 font-mono text-xs tabular-nums text-slate-700 whitespace-nowrap">
-                      {person.rg}
+                      {person.rg || '—'}
                     </td>
+                    <td className="py-3 px-4 text-xs text-slate-700 whitespace-nowrap">{person.phone || '—'}</td>
                     <td className="py-3 px-4 hidden lg:table-cell text-slate-600 max-w-[260px] truncate">
-                      {person.address}
+                      {person.address || '—'}
                     </td>
                     <td className="py-3 px-4 hidden xl:table-cell text-slate-500 max-w-[240px] truncate">
                       {person.description || '—'}
@@ -371,9 +373,10 @@ export function PeopleRegistryView({
                 <div className="min-w-0 flex-1">
                   <h3 className="font-semibold text-slate-900 truncate">{person.name}</h3>
                   <div className="mt-1 text-xs font-mono tabular-nums text-slate-600">
-                    CPF {person.cpf} · RG {person.rg}
+                    CPF {person.cpf || '—'} · RG {person.rg || '—'}
                   </div>
-                  <p className="mt-1.5 text-xs text-slate-500 line-clamp-2">{person.address}</p>
+                  <p className="mt-1 text-xs text-slate-600">Telefone: {person.phone || '—'}</p>
+                  <p className="mt-1.5 text-xs text-slate-500 line-clamp-2">{person.address || '—'}</p>
                 </div>
               </div>
 

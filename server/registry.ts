@@ -157,7 +157,7 @@ export function createRegistryApi({
   }
 
   function sanitizePersonForUser(person: PersonRecord, role: UserRole): PersonRecord {
-    if (role === 'viewer' && db.settings.maskCpfForViewer) {
+    if (role === 'viewer' && db.settings.maskCpfForViewer && person.cpfDigits) {
       return {
         ...person,
         cpf: maskCpfValue(person.cpf),
@@ -449,6 +449,7 @@ export function createRegistryApi({
           p.rg.toLowerCase().includes(q) ||
           p.cpf.toLowerCase().includes(q) ||
           p.address.toLowerCase().includes(q) ||
+          (p.phone ?? '').toLowerCase().includes(q) ||
           p.description.toLowerCase().includes(q);
         const matchesDigits =
           qDigits.length >= 2 &&
@@ -470,10 +471,11 @@ export function createRegistryApi({
     requireAuth,
     requireRole('admin', 'editor'),
     (req: AuthenticatedRequest, res: Response) => {
-      const { name, rg, cpf, address, description, photoDataUrl } = req.body as {
+      const { name, rg = '', cpf = '', phone = '', address = '', description, photoDataUrl } = req.body as {
         name?: unknown;
         rg?: unknown;
         cpf?: unknown;
+        phone?: unknown;
         address?: unknown;
         description?: unknown;
         photoDataUrl?: unknown;
@@ -483,7 +485,7 @@ export function createRegistryApi({
         res.status(400).json({ error: 'Informe o nome completo (2 a 120 caracteres).' });
         return;
       }
-      if (typeof rg !== 'string' || rg.trim().length < 3 || rg.trim().length > 30) {
+      if (typeof rg !== 'string' || (rg.trim().length > 0 && rg.trim().length < 3) || rg.trim().length > 30) {
         res.status(400).json({ error: 'Informe um RG válido (3 a 30 caracteres).' });
         return;
       }
@@ -492,16 +494,16 @@ export function createRegistryApi({
         return;
       }
       const cpfDigits = normalizeCpfDigits(cpf);
-      if (cpfDigits.length !== 11) {
+      if (cpf.trim() && cpfDigits.length !== 11) {
         res.status(400).json({ error: 'O CPF deve conter 11 dígitos.' });
         return;
       }
-      if (db.settings.validateCpfDigits && !isValidCpfDigits(cpfDigits)) {
+      if (cpfDigits && db.settings.validateCpfDigits && !isValidCpfDigits(cpfDigits)) {
         res.status(400).json({ error: 'CPF inválido. Verifique os dígitos informados.' });
         return;
       }
       if (
-        db.settings.preventDuplicateCpf &&
+        cpfDigits && db.settings.preventDuplicateCpf &&
         db.people.some((p) => p.cpfDigits === cpfDigits)
       ) {
         res.status(409).json({ error: 'Já existe uma pessoa cadastrada com este CPF.' });
@@ -509,10 +511,14 @@ export function createRegistryApi({
       }
       if (
         typeof address !== 'string' ||
-        address.trim().length < 4 ||
+        (address.trim().length > 0 && address.trim().length < 4) ||
         address.trim().length > 300
       ) {
         res.status(400).json({ error: 'Informe o endereço completo (4 a 300 caracteres).' });
+        return;
+      }
+      if (typeof phone !== 'string' || phone.trim().length > 30) {
+        res.status(400).json({ error: 'O telefone deve ter no máximo 30 caracteres.' });
         return;
       }
       if (
@@ -541,6 +547,7 @@ export function createRegistryApi({
         rg: rg.trim(),
         cpf: formatCpf(cpfDigits),
         cpfDigits,
+        phone: phone.trim(),
         address: address.trim(),
         description: typeof description === 'string' ? description.trim() : '',
         photoDataUrl:
@@ -572,10 +579,11 @@ export function createRegistryApi({
         return;
       }
 
-      const { name, rg, cpf, address, description, photoDataUrl } = req.body as {
+      const { name, rg = '', cpf = '', phone = '', address = '', description, photoDataUrl } = req.body as {
         name?: unknown;
         rg?: unknown;
         cpf?: unknown;
+        phone?: unknown;
         address?: unknown;
         description?: unknown;
         photoDataUrl?: unknown;
@@ -585,7 +593,7 @@ export function createRegistryApi({
         res.status(400).json({ error: 'Informe o nome completo (2 a 120 caracteres).' });
         return;
       }
-      if (typeof rg !== 'string' || rg.trim().length < 3 || rg.trim().length > 30) {
+      if (typeof rg !== 'string' || (rg.trim().length > 0 && rg.trim().length < 3) || rg.trim().length > 30) {
         res.status(400).json({ error: 'Informe um RG válido (3 a 30 caracteres).' });
         return;
       }
@@ -594,16 +602,16 @@ export function createRegistryApi({
         return;
       }
       const cpfDigits = normalizeCpfDigits(cpf);
-      if (cpfDigits.length !== 11) {
+      if (cpf.trim() && cpfDigits.length !== 11) {
         res.status(400).json({ error: 'O CPF deve conter 11 dígitos.' });
         return;
       }
-      if (db.settings.validateCpfDigits && !isValidCpfDigits(cpfDigits)) {
+      if (cpfDigits && db.settings.validateCpfDigits && !isValidCpfDigits(cpfDigits)) {
         res.status(400).json({ error: 'CPF inválido. Verifique os dígitos informados.' });
         return;
       }
       if (
-        db.settings.preventDuplicateCpf &&
+        cpfDigits && db.settings.preventDuplicateCpf &&
         db.people.some((p) => p.cpfDigits === cpfDigits && p.id !== id)
       ) {
         res.status(409).json({ error: 'Outro cadastro já utiliza este CPF.' });
@@ -611,10 +619,14 @@ export function createRegistryApi({
       }
       if (
         typeof address !== 'string' ||
-        address.trim().length < 4 ||
+        (address.trim().length > 0 && address.trim().length < 4) ||
         address.trim().length > 300
       ) {
         res.status(400).json({ error: 'Informe o endereço completo (4 a 300 caracteres).' });
+        return;
+      }
+      if (typeof phone !== 'string' || phone.trim().length > 30) {
+        res.status(400).json({ error: 'O telefone deve ter no máximo 30 caracteres.' });
         return;
       }
       if (
@@ -643,6 +655,7 @@ export function createRegistryApi({
         rg: rg.trim(),
         cpf: formatCpf(cpfDigits),
         cpfDigits,
+        phone: phone.trim(),
         address: address.trim(),
         description: typeof description === 'string' ? description.trim() : '',
         photoDataUrl:
@@ -1040,7 +1053,7 @@ export function createRegistryApi({
     requireRole('admin'),
     (_req: AuthenticatedRequest, res: Response) => {
       const escapeCsv = (val: string): string => `"${val.replace(/"/g, '""')}"`;
-      const header = ['Nome', 'RG', 'CPF', 'Endereco', 'Descricao', 'CriadoEm', 'AtualizadoEm'].join(
+      const header = ['Nome', 'RG', 'CPF', 'Telefone', 'Endereco', 'Descricao', 'CriadoEm', 'AtualizadoEm'].join(
         ';'
       );
       const rows = db.people.map((p) =>
@@ -1048,6 +1061,7 @@ export function createRegistryApi({
           escapeCsv(p.name),
           escapeCsv(p.rg),
           escapeCsv(p.cpf),
+          escapeCsv(p.phone ?? ''),
           escapeCsv(p.address),
           escapeCsv(p.description),
           escapeCsv(p.createdAt),

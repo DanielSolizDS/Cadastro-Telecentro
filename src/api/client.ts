@@ -129,6 +129,7 @@ const remoteApi = {
       name: string;
       rg: string;
       cpf: string;
+      phone?: string;
       address: string;
       description: string;
       photoDataUrl: string | null;
@@ -150,6 +151,7 @@ const remoteApi = {
       name: string;
       rg: string;
       cpf: string;
+      phone?: string;
       address: string;
       description: string;
       photoDataUrl: string | null;
