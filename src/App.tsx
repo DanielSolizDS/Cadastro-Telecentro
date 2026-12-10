@@ -24,6 +24,15 @@ import { ROLE_LABELS } from './utils/formatters.ts';
 
 type WorkspaceSection = 'registry' | 'admin';
 
+const hostedPortal = import.meta.env.PAGES_BUILD && !import.meta.env.VITE_API_BASE_URL?.trim()
+  ? import.meta.env.VITE_PORTAL_URL
+  : undefined;
+const defaultStatus = {
+  needsSetup: false,
+  platformName: 'Cadastro Telecentro',
+  organizationName: 'Telecentro',
+};
+
 export default function App() {
   const [bootLoading, setBootLoading] = useState(true);
   const [authStatus, setAuthStatus] = useState<AuthStatusResponse | null>(null);
@@ -66,7 +75,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    void loadAuthStatus();
+    if (!hostedPortal) void loadAuthStatus();
   }, [loadAuthStatus]);
 
   useEffect(() => {
@@ -160,6 +169,16 @@ export default function App() {
     refreshRegistry();
   };
 
+  if (hostedPortal) {
+    return (
+      <AuthScreen
+        status={defaultStatus}
+        onAuthenticated={handleAuthenticated}
+        portalUrl={hostedPortal}
+      />
+    );
+  }
+
   if (bootLoading) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
@@ -171,7 +190,7 @@ export default function App() {
   if (bootError || !authStatus) {
     return (
       <AuthScreen
-        status={{ needsSetup: false, platformName: 'Cadastro Telecentro', organizationName: 'Telecentro' }}
+        status={defaultStatus}
         onAuthenticated={handleAuthenticated}
         connectionError={bootError || 'Servidor indisponível.'}
         onRetry={() => void loadAuthStatus()}
