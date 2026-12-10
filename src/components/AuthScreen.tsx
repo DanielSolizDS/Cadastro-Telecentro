@@ -1,9 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
+import logo from '../assets/telecentro-logo.png';
 import { api } from '../api/client.ts';
 import type { AuthStatusResponse, AuthUser, PlatformSettings } from '../types.ts';
 
 interface AuthScreenProps {
+  connectionError?: string;
+  onRetry?: () => void;
   status: AuthStatusResponse;
   onAuthenticated: (data: {
     token: string;
@@ -12,7 +15,7 @@ interface AuthScreenProps {
   }) => void;
 }
 
-export function AuthScreen({ status, onAuthenticated }: AuthScreenProps) {
+export function AuthScreen({ status, onAuthenticated, connectionError, onRetry }: AuthScreenProps) {
   const [name, setName] = useState('');
   const [organizationName, setOrganizationName] = useState(
     status.organizationName || 'Telecentro'
@@ -25,6 +28,7 @@ export function AuthScreen({ status, onAuthenticated }: AuthScreenProps) {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (connectionError) return;
     setError(null);
     setLoading(true);
     try {
@@ -52,11 +56,11 @@ export function AuthScreen({ status, onAuthenticated }: AuthScreenProps) {
       <div className="mx-auto w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
         <div className="lg:col-span-5 bg-slate-900 text-white p-7 sm:p-9 flex flex-col justify-between gap-8">
           <div>
-            <div className="flex items-center justify-center bg-white rounded-2xl px-4 py-2.5 w-full shadow-sm">
+            <div className="flex items-center justify-center bg-white rounded-2xl px-4 py-8 sm:py-10 w-full shadow-sm">
               <img
-                src="/assets/aistudio/Logo_Cadastro_Telecentro_com_monitor_e_check-1_9ac42aa6.png"
+                src={logo}
                 alt={status.platformName || 'Cadastro Telecentro'}
-                className="h-32 sm:h-36 w-full object-contain"
+                className="telecentro-logo w-full max-w-[230px]"
                 referrerPolicy="no-referrer"
               />
             </div>
@@ -85,7 +89,7 @@ export function AuthScreen({ status, onAuthenticated }: AuthScreenProps) {
           </div>
         </div>
 
-        <div className="lg:col-span-7 p-8 sm:p-10">
+        <div className="lg:col-span-7 p-5 sm:p-10">
           <div className="mb-6">
             <h2 className="text-xl font-semibold text-slate-900">
               {status.needsSetup ? 'Primeiro Acesso' : 'Entrar na Plataforma'}
@@ -106,7 +110,9 @@ export function AuthScreen({ status, onAuthenticated }: AuthScreenProps) {
             </div>
           )}
 
+          {connectionError && <div role="alert" className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Servidor de cadastro indisponível. O login só funciona com a API conectada. <button type="button" onClick={onRetry} className="underline font-medium">Tentar novamente</button></div>}
           <form onSubmit={handleSubmit} className="space-y-4">
+            <fieldset disabled={Boolean(connectionError)} className="space-y-4 min-w-0">
             {status.needsSetup && (
               <>
                 <div>
@@ -202,7 +208,7 @@ export function AuthScreen({ status, onAuthenticated }: AuthScreenProps) {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || Boolean(connectionError)}
               className="mt-2 w-full rounded-lg bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white font-medium text-sm py-2.5 px-4 transition-colors cursor-pointer"
             >
               {loading
@@ -211,6 +217,7 @@ export function AuthScreen({ status, onAuthenticated }: AuthScreenProps) {
                   ? 'Criar Administrador e Entrar'
                   : 'Entrar no Sistema'}
             </button>
+          </fieldset>
           </form>
         </div>
       </div>

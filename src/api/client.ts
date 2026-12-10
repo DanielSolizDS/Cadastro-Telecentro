@@ -8,6 +8,8 @@ import type {
   UserRole,
 } from '../types.ts';
 
+const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+
 async function requestJson<T>(
   url: string,
   options: RequestInit = {},
@@ -21,11 +23,12 @@ async function requestJson<T>(
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const res = await fetch(url, {
+  const res = await fetch(apiBase + url, {
     ...options,
     headers,
   });
 
+  if (res.ok && !res.headers.get('content-type')?.includes('application/json')) throw new Error('API indisponível.');
   const data = (await res.json().catch(() => ({}))) as { error?: string } & T;
   if (!res.ok) {
     throw new Error(data.error || `Erro na requisição (${res.status}).`);
@@ -38,7 +41,7 @@ export async function downloadProtectedFile(
   fallbackFilename: string,
   token: string
 ): Promise<void> {
-  const res = await fetch(url, {
+  const res = await fetch(apiBase + url, {
     headers: {
       Authorization: `Bearer ${token}`,
     },

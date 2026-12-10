@@ -7,6 +7,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import logo from './assets/telecentro-logo.png';
 import { api } from './api/client.ts';
 import { AdminPanel } from './components/AdminPanel.tsx';
 import { AuthScreen } from './components/AuthScreen.tsx';
@@ -162,22 +163,7 @@ export default function App() {
   }
 
   if (bootError || !authStatus) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="max-w-sm w-full bg-white border border-slate-200 rounded-xl p-6 text-center space-y-4">
-          <p className="text-sm text-red-700">
-            {bootError || 'Erro ao carregar configurações iniciais.'}
-          </p>
-          <button
-            type="button"
-            onClick={() => void loadAuthStatus()}
-            className="px-4 py-2 rounded-lg bg-blue-700 text-white text-sm font-medium cursor-pointer"
-          >
-            Tentar Novamente
-          </button>
-        </div>
-      </div>
-    );
+    return <AuthScreen status={{needsSetup:false, platformName:'Cadastro Telecentro', organizationName:'Telecentro'}} onAuthenticated={handleAuthenticated} connectionError={bootError || 'Servidor indisponível.'} onRetry={() => void loadAuthStatus()} />;
   }
 
   if (!token || !currentUser || !settings) {
@@ -192,9 +178,9 @@ export default function App() {
       <div className="px-4 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
         <div className="flex items-center justify-center min-w-0 flex-1">
           <img
-            src="/assets/aistudio/Logo_Cadastro_Telecentro_com_monitor_e_check-1_9ac42aa6.png"
+            src={logo}
             alt={settings.platformName || 'Cadastro Telecentro'}
-            className="h-24 w-full object-contain"
+            className="telecentro-logo w-full max-w-[180px]"
             referrerPolicy="no-referrer"
           />
         </div>
@@ -283,8 +269,8 @@ export default function App() {
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200 px-4 sm:px-8 py-3 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200 px-4 sm:px-8 py-3 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
@@ -294,9 +280,9 @@ export default function App() {
               <Menu className="w-5 h-5" />
             </button>
             <img
-              src="/assets/aistudio/Logo_Cadastro_Telecentro_com_monitor_e_check-1_9ac42aa6.png"
+              src={logo}
               alt={settings.platformName || 'Cadastro Telecentro'}
-              className="lg:hidden h-11 w-auto object-contain shrink-0"
+              className="telecentro-logo lg:hidden w-[115px] sm:w-[145px] min-w-0"
               referrerPolicy="no-referrer"
             />
             <div className="hidden sm:block text-sm text-slate-500 truncate">
@@ -319,7 +305,7 @@ export default function App() {
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Plus className="w-4 h-4" />
-                <span>Novo Cadastro</span>
+                <span className="hidden sm:inline">Novo Cadastro</span><span className="sm:hidden">Novo</span>
               </button>
             )}
           </div>

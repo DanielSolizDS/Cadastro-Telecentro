@@ -20,7 +20,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT || 3000);
-const DATA_DIR = path.resolve(__dirname, 'data');
+const DATA_DIR = path.resolve(process.env.DATA_DIR || path.resolve(__dirname, 'data'));
 const DB_PATH = path.resolve(DATA_DIR, 'database.json');
 const BACKUPS_DIR = path.resolve(DATA_DIR, 'backups');
 
@@ -396,6 +396,18 @@ function requireRole(...allowedRoles: UserRole[]) {
 async function startServer(): Promise<void> {
   const app = express();
   app.set('trust proxy', 1);
+  app.use((req, res, next) => {
+    const allowed = process.env.FRONTEND_ORIGIN;
+    if (allowed && req.headers.origin === allowed) {
+      res.setHeader('Access-Control-Allow-Origin', allowed);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+      if (req.method === 'OPTIONS') { res.sendStatus(204); return; }
+    }
+    next();
+  });
   app.use(express.json({ limit: '2mb' }));
 
   // Health & bootstrap status
@@ -1171,7 +1183,7 @@ async function startServer(): Promise<void> {
   } else {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
-    app.get('/{*splat}', (_req: Request, res: Response) => {
+    app.get('*', (_req: Request, res: Response) => {
       res.sendFile(path.resolve(distDir, 'index.html'));
     });
   }
