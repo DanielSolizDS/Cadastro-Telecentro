@@ -27,7 +27,7 @@ interface Session {
 }
 
 const sessions = new Map<string, Session>();
-const requiredPasswordLength = 12;
+const requiredPasswordLength = 6;
 const defaultSettings = readState().settings;
 const roles: UserRole[] = ['admin', 'editor', 'viewer'];
 
@@ -56,7 +56,7 @@ function audit(state: Vault, actor: AuthUser, action: AuditLogEntry['action'], t
 
 function validatePassword(password: string) {
   if (password.length < requiredPasswordLength || password.length > 100) {
-    throw new Error('Use uma senha de 12 a 100 caracteres.');
+    throw new Error('Use uma senha de 6 a 100 caracteres.');
   }
 }
 

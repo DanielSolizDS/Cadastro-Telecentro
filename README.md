@@ -18,7 +18,7 @@ Use Node.js 22 atualizado ou 24. Execute `npm ci` e `npm run dev`, depois abra h
 
 O sistema abre diretamente em https://danielsolizds.github.io/Cadastro-Telecentro/. Use **Settings → Pages → Visit site** a partir do painel do repositório.
 
-No primeiro acesso, crie a conta de administrador com uma senha de pelo menos 12 caracteres. Os cadastros, fotos e backups permanecem criptografados no perfil do navegador. Use sempre o mesmo dispositivo e perfil. Janelas privativas e a limpeza dos dados do site podem remover a base. Os perfis organizam o acesso dentro do aplicativo, enquanto a segurança do dispositivo e do perfil do navegador continua sob responsabilidade de quem opera o sistema.
+No primeiro acesso, crie a conta de administrador com uma senha de pelo menos 6 caracteres. Os cadastros, fotos e backups permanecem criptografados no perfil do navegador. Use sempre o mesmo dispositivo e perfil. Janelas privativas e a limpeza dos dados do site podem remover a base. Os perfis organizam o acesso dentro do aplicativo, enquanto a segurança do dispositivo e do perfil do navegador continua sob responsabilidade de quem opera o sistema.
 
 O backup automático é verificado quando alguém entra no aplicativo. Em **Painel Administrativo → Backups**, é possível criar e restaurar backups locais e baixar uma cópia JSON ou CSV. Os arquivos baixados contêm os dados e precisam ser guardados em local protegido.
 

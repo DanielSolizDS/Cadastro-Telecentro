@@ -195,11 +195,11 @@ export function AuthScreen({ status, onAuthenticated, connectionError, onRetry }
                   id="auth-password"
                   type={showPassword ? 'text' : 'password'}
                   required
-                  minLength={browserMode ? 12 : 6}
+                  minLength={6}
                   autoComplete={status.needsSetup ? 'new-password' : 'current-password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder={browserMode ? "Mínimo 12 caracteres" : "Mínimo 6 caracteres"}
+                  placeholder="Mínimo 6 caracteres"
                   className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 pr-11 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
                 />
                 <button
