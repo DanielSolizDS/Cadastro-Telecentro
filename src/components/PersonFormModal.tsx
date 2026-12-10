@@ -66,20 +66,24 @@ export function PersonFormModal({
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       setError('Selecione uma imagem válida (JPG, PNG ou WebP).');
       return;
     }
     const reader = new FileReader();
+    const showFileError = () => setError('Não foi possível processar a imagem enviada.');
+    reader.onerror = showFileError;
     reader.onload = () => {
       const img = new Image();
+      img.onerror = showFileError;
       img.onload = () => {
         try {
           setPhotoDataUrl(compressToJpegDataUrl(img, 640));
           setError(null);
         } catch {
-          setError('Não foi possível processar a imagem enviada.');
+          showFileError();
         }
       };
       img.src = String(reader.result);
@@ -125,7 +129,7 @@ export function PersonFormModal({
   return (
     <>
       <div
-        className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs overflow-y-auto"
+        className="fixed inset-0 z-40 flex items-start justify-center bg-slate-900/50 p-4 backdrop-blur-xs overflow-y-auto"
         role="dialog"
         aria-modal="true"
         aria-labelledby="person-form-title"

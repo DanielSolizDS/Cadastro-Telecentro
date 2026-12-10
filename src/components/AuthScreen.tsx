@@ -110,7 +110,14 @@ export function AuthScreen({ status, onAuthenticated, connectionError, onRetry }
             </div>
           )}
 
-          {connectionError && <div role="alert" className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Servidor de cadastro indisponível. O login só funciona com a API conectada. <button type="button" onClick={onRetry} className="underline font-medium">Tentar novamente</button></div>}
+          {connectionError && (
+            <div role="alert" className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <p>{connectionError}</p>
+              <button type="button" onClick={onRetry} className="mt-2 underline font-medium cursor-pointer">
+                Tentar novamente
+              </button>
+            </div>
+          )}
           <form onSubmit={handleSubmit} className="space-y-4">
             <fieldset disabled={Boolean(connectionError)} className="space-y-4 min-w-0">
             {status.needsSetup && (

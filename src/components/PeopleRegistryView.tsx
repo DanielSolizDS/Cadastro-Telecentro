@@ -44,9 +44,12 @@ export function PeopleRegistryView({
   onDelete,
 }: PeopleRegistryViewProps) {
   const [photoFilter, setPhotoFilter] = useState<PhotoFilter>('all');
-  const [viewMode, setViewMode] = useState<ViewMode>('table');
+  const [viewMode, setViewMode] = useState<ViewMode>(() =>
+    window.matchMedia('(max-width: 639px)').matches ? 'grid' : 'table'
+  );
   const [confirmDeletePerson, setConfirmDeletePerson] = useState<PersonRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const canEdit = role === 'admin' || role === 'editor';
   const canDelete = role === 'admin';
@@ -73,10 +76,13 @@ export function PeopleRegistryView({
 
   const handleConfirmDelete = async () => {
     if (!confirmDeletePerson) return;
+    setDeleteError(null);
     setDeleting(true);
     try {
       await onDelete(confirmDeletePerson);
       setConfirmDeletePerson(null);
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : 'Não foi possível excluir o cadastro.');
     } finally {
       setDeleting(false);
     }
@@ -378,11 +384,18 @@ export function PeopleRegistryView({
               )}
 
               <div
-                className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs text-slate-400"
+                className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 text-xs text-slate-400"
                 onClick={(e) => e.stopPropagation()}
               >
                 <span className="tabular-nums">{formatDateTimeBR(person.updatedAt)}</span>
                 <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => onView(person)}
+                    className="px-2.5 py-1 rounded-md text-slate-700 hover:bg-slate-100 font-medium cursor-pointer"
+                  >
+                    Ver ficha
+                  </button>
                   {canEdit && (
                     <button
                       type="button"
@@ -420,10 +433,15 @@ export function PeopleRegistryView({
               Tem certeza que deseja excluir permanentemente o cadastro de{' '}
               <span className="font-semibold text-slate-900">{confirmDeletePerson.name}</span>?
             </p>
+            {deleteError && <p role="alert" className="text-sm text-red-700">{deleteError}</p>}
             <div className="flex justify-end gap-2.5 pt-2">
               <button
                 type="button"
-                onClick={() => setConfirmDeletePerson(null)}
+                disabled={deleting}
+                onClick={() => {
+                  setConfirmDeletePerson(null);
+                  setDeleteError(null);
+                }}
                 className="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
                 Cancelar

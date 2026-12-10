@@ -8,7 +8,7 @@ import type {
   UserRole,
 } from '../types.ts';
 
-const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+const apiBase = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
 
 async function requestJson<T>(
   url: string,
@@ -28,7 +28,9 @@ async function requestJson<T>(
     headers,
   });
 
-  if (res.ok && !res.headers.get('content-type')?.includes('application/json')) throw new Error('API indisponível.');
+  if (!res.headers.get('content-type')?.includes('application/json')) {
+    throw new Error('O endereço configurado não respondeu como servidor de cadastros.');
+  }
   const data = (await res.json().catch(() => ({}))) as { error?: string } & T;
   if (!res.ok) {
     throw new Error(data.error || `Erro na requisição (${res.status}).`);
@@ -66,7 +68,21 @@ export async function downloadProtectedFile(
 }
 
 export const api = {
-  getAuthStatus: () => requestJson<AuthStatusResponse>('/api/auth/status'),
+  async getAuthStatus() {
+    if (import.meta.env.PAGES_BUILD && !apiBase) {
+      throw new Error('Aguardando a configuração do servidor para liberar o acesso ao sistema.');
+    }
+    try {
+      return await requestJson<AuthStatusResponse>('/api/auth/status', {
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch (error) {
+      if (error instanceof TypeError || (error instanceof DOMException && error.name === 'TimeoutError')) {
+        throw new Error('Não foi possível conectar ao servidor de cadastros. Tente novamente.');
+      }
+      throw error;
+    }
+  },
 
   setupAdmin: (payload: {
     name: string;
@@ -98,11 +114,11 @@ export const api = {
       token
     ),
 
-  listPeople: (token: string, queryText = '') => {
+  listPeople: (token: string, queryText = '', signal?: AbortSignal) => {
     const qs = queryText.trim() ? `?q=${encodeURIComponent(queryText.trim())}` : '';
     return requestJson<{ people: PersonRecord[]; total: number }>(
       `/api/people${qs}`,
-      {},
+      { signal },
       token
     );
   },

@@ -20,6 +20,7 @@ export function PersonDetailDrawer({
 }: PersonDetailDrawerProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   if (!person) return null;
 
@@ -27,10 +28,13 @@ export function PersonDetailDrawer({
   const canDelete = role === 'admin';
 
   const handleConfirmDelete = async () => {
+    setDeleteError(null);
     setDeleting(true);
     try {
       await onDelete(person);
       setConfirmDelete(false);
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : 'Não foi possível excluir o cadastro.');
     } finally {
       setDeleting(false);
     }
@@ -52,6 +56,7 @@ export function PersonDetailDrawer({
             type="button"
             onClick={() => {
               setConfirmDelete(false);
+              setDeleteError(null);
               onClose();
             }}
             className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
@@ -132,8 +137,10 @@ export function PersonDetailDrawer({
           </div>
         </div>
 
+        {deleteError && <p role="alert" className="px-6 py-2 text-sm text-red-700">{deleteError}</p>}
+
         {(canEdit || canDelete) && (
-          <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+          <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
             {canDelete ? (
               confirmDelete ? (
                 <div className="flex items-center gap-2">
@@ -147,7 +154,11 @@ export function PersonDetailDrawer({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setConfirmDelete(false)}
+                    disabled={deleting}
+                    onClick={() => {
+                      setConfirmDelete(false);
+                      setDeleteError(null);
+                    }}
                     className="px-2.5 py-2 rounded-lg text-xs text-slate-600 hover:bg-slate-200/70 cursor-pointer"
                   >
                     Cancelar

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useReducer, useState } from 'react';
 import {
   LogOut,
   Menu,
@@ -42,6 +42,7 @@ export default function App() {
   const [totalCount, setTotalCount] = useState(0);
   const [peopleLoading, setPeopleLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [registryVersion, refreshRegistry] = useReducer((version: number) => version + 1, 0);
   const [globalError, setGlobalError] = useState<string | null>(null);
 
   // Modals / Drawers
@@ -68,30 +69,30 @@ export default function App() {
     void loadAuthStatus();
   }, [loadAuthStatus]);
 
-  const fetchPeople = useCallback(
-    async (authToken: string, queryText: string) => {
+  useEffect(() => {
+    if (!token) return;
+    const controller = new AbortController();
+    const handle = setTimeout(async () => {
       setPeopleLoading(true);
       setGlobalError(null);
       try {
-        const res = await api.listPeople(authToken, queryText);
+        const res = await api.listPeople(token, searchQuery, controller.signal);
+        if (controller.signal.aborted) return;
         setPeople(res.people);
         setTotalCount(res.total);
       } catch (err) {
-        setGlobalError(err instanceof Error ? err.message : 'Erro ao carregar cadastros.');
+        if (!controller.signal.aborted) {
+          setGlobalError(err instanceof Error ? err.message : 'Erro ao carregar cadastros.');
+        }
       } finally {
-        setPeopleLoading(false);
+        if (!controller.signal.aborted) setPeopleLoading(false);
       }
-    },
-    []
-  );
-
-  useEffect(() => {
-    if (!token) return;
-    const handle = setTimeout(() => {
-      void fetchPeople(token, searchQuery);
     }, 180);
-    return () => clearTimeout(handle);
-  }, [token, searchQuery, fetchPeople]);
+    return () => {
+      clearTimeout(handle);
+      controller.abort();
+    };
+  }, [token, searchQuery, registryVersion]);
 
   const handleAuthenticated = (data: {
     token: string;
@@ -118,6 +119,11 @@ export default function App() {
     setToken(null);
     setCurrentUser(null);
     setPeople([]);
+    setTotalCount(0);
+    setSearchQuery('');
+    setPeopleLoading(false);
+    setGlobalError(null);
+    setMobileMenuOpen(false);
     setViewingPerson(null);
     setEditingPerson(null);
     setFormOpen(false);
@@ -142,7 +148,7 @@ export default function App() {
     } else {
       await api.createPerson(token, payload);
     }
-    await fetchPeople(token, searchQuery);
+    refreshRegistry();
   };
 
   const handleDeletePerson = async (person: PersonRecord) => {
@@ -151,7 +157,7 @@ export default function App() {
     if (viewingPerson?.id === person.id) {
       setViewingPerson(null);
     }
-    await fetchPeople(token, searchQuery);
+    refreshRegistry();
   };
 
   if (bootLoading) {
@@ -163,7 +169,14 @@ export default function App() {
   }
 
   if (bootError || !authStatus) {
-    return <AuthScreen status={{needsSetup:false, platformName:'Cadastro Telecentro', organizationName:'Telecentro'}} onAuthenticated={handleAuthenticated} connectionError={bootError || 'Servidor indisponível.'} onRetry={() => void loadAuthStatus()} />;
+    return (
+      <AuthScreen
+        status={{ needsSetup: false, platformName: 'Cadastro Telecentro', organizationName: 'Telecentro' }}
+        onAuthenticated={handleAuthenticated}
+        connectionError={bootError || 'Servidor indisponível.'}
+        onRetry={() => void loadAuthStatus()}
+      />
+    );
   }
 
   if (!token || !currentUser || !settings) {
@@ -357,11 +370,7 @@ export default function App() {
                     : prev
                 );
               }}
-              onDataRestored={() => {
-                if (token) {
-                  void fetchPeople(token, searchQuery);
-                }
-              }}
+              onDataRestored={refreshRegistry}
             />
           ) : null}
         </main>
