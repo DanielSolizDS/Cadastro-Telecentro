@@ -1,0 +1,19 @@
+{
+  "users": [],
+  "people": [],
+  "settings": {
+    "platformName": "Cadastro Telecentro",
+    "organizationName": "Telecentro",
+    "requirePhoto": false,
+    "validateCpfDigits": true,
+    "preventDuplicateCpf": true,
+    "maskCpfForViewer": false,
+    "autoBackupEnabled": true,
+    "backupTime": "03:00",
+    "backupRetentionDays": 30,
+    "lastBackupAt": null,
+    "lastBackupStatus": "never"
+  },
+  "backups": [],
+  "auditLogs": []
+}

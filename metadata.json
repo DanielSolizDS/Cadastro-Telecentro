@@ -1,0 +1,6 @@
+{
+  "name": "CadastreFlow — Gestão de Pessoas e Painel Administrativo",
+  "description": "Plataforma segura para cadastro de pessoas com captura de foto pela câmera, busca rápida por nome, RG e CPF, níveis de acesso diferenciados e backup automático diário.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

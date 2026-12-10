@@ -1,0 +1,220 @@
+import type {
+  AuditLogEntry,
+  AuthStatusResponse,
+  AuthUser,
+  BackupRecord,
+  PersonRecord,
+  PlatformSettings,
+  UserRole,
+} from '../types.ts';
+
+async function requestJson<T>(
+  url: string,
+  options: RequestInit = {},
+  token?: string | null
+): Promise<T> {
+  const headers = new Headers(options.headers || {});
+  if (!headers.has('Content-Type') && options.body) {
+    headers.set('Content-Type', 'application/json');
+  }
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const res = await fetch(url, {
+    ...options,
+    headers,
+  });
+
+  const data = (await res.json().catch(() => ({}))) as { error?: string } & T;
+  if (!res.ok) {
+    throw new Error(data.error || `Erro na requisição (${res.status}).`);
+  }
+  return data;
+}
+
+export async function downloadProtectedFile(
+  url: string,
+  fallbackFilename: string,
+  token: string
+): Promise<void> {
+  const res = await fetch(url, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Falha ao baixar arquivo.');
+  }
+  const blob = await res.blob();
+  const disposition = res.headers.get('Content-Disposition') || '';
+  const match = /filename="([^"]+)"/.exec(disposition);
+  const filename = match?.[1] || fallbackFilename;
+
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(objectUrl);
+}
+
+export const api = {
+  getAuthStatus: () => requestJson<AuthStatusResponse>('/api/auth/status'),
+
+  setupAdmin: (payload: {
+    name: string;
+    username: string;
+    password: string;
+    organizationName: string;
+  }) =>
+    requestJson<{ token: string; user: AuthUser; settings: PlatformSettings }>(
+      '/api/auth/setup',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  login: (payload: { username: string; password: string }) =>
+    requestJson<{ token: string; user: AuthUser; settings: PlatformSettings }>(
+      '/api/auth/login',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  getMe: (token: string) =>
+    requestJson<{ user: AuthUser; settings: PlatformSettings }>(
+      '/api/auth/me',
+      {},
+      token
+    ),
+
+  listPeople: (token: string, queryText = '') => {
+    const qs = queryText.trim() ? `?q=${encodeURIComponent(queryText.trim())}` : '';
+    return requestJson<{ people: PersonRecord[]; total: number }>(
+      `/api/people${qs}`,
+      {},
+      token
+    );
+  },
+
+  createPerson: (
+    token: string,
+    payload: {
+      name: string;
+      rg: string;
+      cpf: string;
+      address: string;
+      description: string;
+      photoDataUrl: string | null;
+    }
+  ) =>
+    requestJson<{ person: PersonRecord }>(
+      '/api/people',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      token
+    ),
+
+  updatePerson: (
+    token: string,
+    id: string,
+    payload: {
+      name: string;
+      rg: string;
+      cpf: string;
+      address: string;
+      description: string;
+      photoDataUrl: string | null;
+    }
+  ) =>
+    requestJson<{ person: PersonRecord }>(
+      `/api/people/${encodeURIComponent(id)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      },
+      token
+    ),
+
+  deletePerson: (token: string, id: string) =>
+    requestJson<{ deletedId: string }>(
+      `/api/people/${encodeURIComponent(id)}`,
+      { method: 'DELETE' },
+      token
+    ),
+
+  getAdminOverview: (token: string) =>
+    requestJson<{
+      users: AuthUser[];
+      settings: PlatformSettings;
+      backups: BackupRecord[];
+      auditLogs: AuditLogEntry[];
+    }>('/api/admin/overview', {}, token),
+
+  createUser: (
+    token: string,
+    payload: { name: string; username: string; password: string; role: UserRole }
+  ) =>
+    requestJson<{ user: AuthUser }>(
+      '/api/admin/users',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      token
+    ),
+
+  updateUser: (
+    token: string,
+    id: string,
+    payload: { name?: string; role?: UserRole; active?: boolean; newPassword?: string }
+  ) =>
+    requestJson<{ user: AuthUser }>(
+      `/api/admin/users/${encodeURIComponent(id)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      },
+      token
+    ),
+
+  deleteUser: (token: string, id: string) =>
+    requestJson<{ deletedId: string }>(
+      `/api/admin/users/${encodeURIComponent(id)}`,
+      { method: 'DELETE' },
+      token
+    ),
+
+  updateSettings: (token: string, payload: Partial<PlatformSettings>) =>
+    requestJson<{ settings: PlatformSettings }>(
+      '/api/admin/settings',
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      },
+      token
+    ),
+
+  createBackup: (token: string) =>
+    requestJson<{ backup: BackupRecord; settings: PlatformSettings }>(
+      '/api/admin/backups',
+      { method: 'POST' },
+      token
+    ),
+
+  restoreBackup: (token: string, id: string) =>
+    requestJson<{
+      restoredCount: number;
+      settings: PlatformSettings;
+      backups: BackupRecord[];
+    }>(`/api/admin/backups/${encodeURIComponent(id)}/restore`, { method: 'POST' }, token),
+};
